@@ -93,14 +93,17 @@ Campus Connect/
 │   │   └── ToastContext.tsx       # Toast notifications
 │   ├── lib/
 │   │   ├── localDb.ts             # Initial verified campus colleges, skills, and events
+│   │   ├── offlineStore.ts        # localStorage-backed offline demo store
+│   │   ├── profileConstants.ts    # Profile form options and constants
 │   │   ├── supabase.ts            # Centralized Supabase client and broadcast bus
 │   │   └── utils.ts               # IST date formatting, countdowns, deterministic avatar
 │   ├── pages/
 │   │   ├── admin/
 │   │   │   └── AdminDashboard.tsx # Platform metrics, student verification, moderation
 │   │   ├── auth/
+│   │   │   ├── AuthCallback.tsx   # OAuth and email confirmation callback handler
 │   │   │   ├── ForgotPassword.tsx # Password reset request
-│   │   │   ├── Login.tsx          # Real login with verification check & demo presets
+│   │   │   ├── Login.tsx          # Real login with verification check & dev demo presets
 │   │   │   ├── ResetPassword.tsx  # Password reset update form
 │   │   │   ├── Signup.tsx         # Signup with inline field validations
 │   │   │   └── VerifyEmail.tsx    # Email verification barrier screen with resend
@@ -137,6 +140,8 @@ Campus Connect/
 │   ├── services/
 │   │   ├── adminService.ts        # Admin actions & stats
 │   │   ├── authService.ts         # Authentication, signup, login, email verification
+│   │   ├── certificateService.ts  # Certificate uploads & management (with local fallback)
+│   │   ├── collegeService.ts      # Colleges, skills, and interests lookup
 │   │   ├── connectionService.ts   # Networking connections
 │   │   ├── dbStore.ts             # Persistent database repository & smart event matcher
 │   │   ├── eventService.ts        # Event CRUD, poster upload, RSVP, comments, reporting
@@ -150,9 +155,21 @@ Campus Connect/
 │   ├── main.tsx                   # App bootstrapper
 │   └── vite-env.d.ts              # Vite environment typings
 ├── supabase/
+│   ├── migrations/
+│   │   ├── 20261008_add_preferred_location_and_verification.sql
+│   │   └── 20261008_fix_messaging_rls_and_performance.sql
+│   ├── auth_and_verification_hardening.sql
+│   ├── certificates_setup.sql
+│   ├── create_admin_account_direct.sql
+│   ├── create_dedicated_admin.sql
+│   ├── delete_account_rpc.sql
 │   ├── schema.sql                 # Complete PostgreSQL schema with RLS, triggers, indexes
-│   └── seed.sql                   # Verified colleges, skills, and interests seed data
+│   ├── seed.sql                   # Verified colleges, skills, and interests seed data
+│   ├── set_admin.sql
+│   ├── storage_setup.sql          # Storage buckets & RLS policies
+│   └── verification_and_attendance_setup.sql
 ├── .env.example                   # Environment configuration template
+├── LICENSE                        # MIT License
 ├── tailwind.config.js             # Brand colors, typography, retro offset shadows
 └── vite.config.ts                 # Vite bundler configuration
 ```
@@ -167,8 +184,9 @@ Campus Connect/
 
 ### 2. Installation
 ```bash
-# Clone or navigate to the directory
-cd "Campus Connect"
+# Clone the repository
+git clone https://github.com/MadeByLikhith/Campus-Connect.git
+cd Campus-Connect
 
 # Install dependencies
 npm install
@@ -183,8 +201,9 @@ Inside `.env`, populate your Supabase credentials:
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-public-key
+VITE_DISABLE_SUPABASE=false
 ```
-*(Note: If you leave these blank, Campus Connect automatically operates in persistent local database mode, allowing you to test all flows immediately without database setup!)*
+*(Note: Leave the Supabase keys blank or set `VITE_DISABLE_SUPABASE=true` to run in persistent `localStorage` offline demo mode without any database setup.)*
 
 ### 4. Running the Development Server
 ```bash
@@ -211,12 +230,17 @@ If deploying with Supabase cloud:
    - Row Level Security (RLS) policies for complete data protection.
    - Database triggers for automatic profile creation on user signup.
    - Realtime publication on `events`, `notifications`, `connections`, and `messages`.
-4. (Optional) Run `supabase/seed.sql` in the SQL editor to seed standard colleges and skills.
-5. In **Storage**, create three buckets:
-   - `avatars` (Public: Enabled)
-   - `event-posters` (Public: Enabled)
-   - `college-documents` (Public: Disabled / Private strictly)
-6. In **Authentication -> URL Configuration**, add your application URL (e.g. `http://localhost:5173`) to the **Redirect URLs**.
+4. (Optional) Run `supabase/seed.sql` to seed standard colleges, skills, and interests.
+5. Run the additional SQL setup scripts as needed:
+   - `supabase/storage_setup.sql` — creates Storage buckets (`avatars` public, `event-posters` public, `college-id-verification` private) and RLS policies.
+   - `supabase/certificates_setup.sql`
+   - `supabase/verification_and_attendance_setup.sql`
+   - `supabase/auth_and_verification_hardening.sql`
+   - `supabase/delete_account_rpc.sql`
+   - `supabase/migrations/20261008_add_preferred_location_and_verification.sql`
+   - `supabase/migrations/20261008_fix_messaging_rls_and_performance.sql`
+6. To create or promote an admin account in Supabase, edit the placeholder email/password in `supabase/create_admin_account_direct.sql` or `supabase/set_admin.sql` (never commit real passwords) and run it in the SQL Editor.
+7. In **Authentication -> URL Configuration**, add your application URL (e.g. `http://localhost:5173/auth/callback`) to the **Redirect URLs**.
 
 ---
 
@@ -247,15 +271,17 @@ If deploying with Supabase cloud:
 
 ---
 
-## 🧪 Testing Credentials
+## 🧪 Offline Demo Credentials
 
-For instant demonstration or testing:
+When running in offline demo mode (`VITE_DISABLE_SUPABASE=true` or blank Supabase env vars):
 
 | Role | Email | Password | Notes |
 | :--- | :--- | :--- | :--- |
 | **Student** | `rahul.kumar@vignan.org` | `demo1234` | Full student profile with B.Tech, skills, RSVPs |
-| **Admin** | `admin@campusconnect.edu` | `demo1234` | Full access to `/admin` dashboard & moderation |
-| **New User** | *(Any valid email)* | *(Min 8 chars)* | Tests complete Signup -> Verify Email -> 4-Step Onboarding |
+| **Admin** | `admin@campusconnect.com` | `demo1234` | Full access to `/admin` dashboard & moderation |
+| **New User** | *(Any valid email)* | *(Min 8 chars)* | Creates a local account and launches onboarding |
+
+*(For live Supabase deployments, set your own strong admin password in `supabase/create_admin_account_direct.sql` or promote an existing user via `supabase/set_admin.sql`, and optionally set `VITE_ADMIN_EMAILS` / `VITE_DEMO_ADMIN_PASSWORD` in your local `.env`.)*
 
 ---
 

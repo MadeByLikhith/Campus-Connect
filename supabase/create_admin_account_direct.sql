@@ -8,9 +8,8 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- 2. Insert or update the user in Supabase auth.users
--- Default credentials:
--- Email: admin@campusconnect.com
--- Password: Admin@Campus2026! (You can change this password below)
+-- Replace the email and password placeholder below before running in Supabase SQL Editor.
+-- DO NOT commit a real production admin password to this repository.
 INSERT INTO auth.users (
     instance_id,
     id,
@@ -29,7 +28,7 @@ INSERT INTO auth.users (
     'authenticated',
     'authenticated',
     'admin@campusconnect.com',
-    crypt('Admin@Campus2026!', gen_salt('bf')),
+    crypt('CHANGE_ME_STRONG_PASSWORD', gen_salt('bf')),
     NOW(),
     '{"provider":"email","providers":["email"]}',
     '{"full_name":"Campus Administrator"}',
@@ -37,7 +36,7 @@ INSERT INTO auth.users (
     NOW()
 )
 ON CONFLICT (email) DO UPDATE SET
-    encrypted_password = crypt('Admin@Campus2026!', gen_salt('bf')),
+    encrypted_password = crypt('CHANGE_ME_STRONG_PASSWORD', gen_salt('bf')),
     email_confirmed_at = NOW(),
     updated_at = NOW();
 

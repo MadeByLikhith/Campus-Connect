@@ -14,10 +14,14 @@ export interface AuthSession {
 const SESSION_STORAGE_KEY = 'campus_connect_auth_session';
 const PENDING_VERIFICATION_KEY = 'campus_connect_pending_verification';
 
-export const ADMIN_EMAILS = [
-  'ponnalikhith06@gmail.com',
-  'admin@campusconnect.com',
-];
+const configuredAdminEmails = (import.meta.env.VITE_ADMIN_EMAILS || '')
+  .split(',')
+  .map((e: string) => e.trim().toLowerCase())
+  .filter(Boolean);
+
+export const ADMIN_EMAILS = Array.from(
+  new Set(['admin@campusconnect.com', ...configuredAdminEmails])
+);
 
 // In-flight profile request cache to eliminate redundant parallel queries
 const profileInFlight = new Map<string, Promise<Profile>>();

@@ -479,7 +479,7 @@ function createSeedDB(): OfflineDB {
     interests,
     profiles,
     passwords: {
-      'admin@campusconnect.com': 'Admin@Campus2026!',
+      'admin@campusconnect.com': 'demo1234',
       'rahul.kumar@vignan.org': 'demo1234',
     },
     events,

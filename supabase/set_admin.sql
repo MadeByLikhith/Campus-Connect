@@ -4,7 +4,8 @@
 -- https://supabase.com/dashboard/project/xnvgssqzfunyjlqrgqcf/sql
 -- ==============================================================================
 
--- 1. Promote your existing account (ponnalikhith06@gmail.com) to Administrator
+-- 1. Promote an existing user account to Administrator
+-- Replace 'your-admin-email@example.com' with the account email you want to promote.
 UPDATE public.profiles
 SET 
     role = 'admin',
@@ -12,7 +13,7 @@ SET
     verification_status = 'verified',
     onboarding_completed = true,
     updated_at = NOW()
-WHERE email = 'ponnalikhith06@gmail.com';
+WHERE email = 'your-admin-email@example.com';
 
 -- 2. Verify the update
 SELECT id, full_name, email, role, is_verified, verification_status 

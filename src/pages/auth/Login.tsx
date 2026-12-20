@@ -76,7 +76,10 @@ export const Login: React.FC = () => {
     try {
       setIsLoading(true);
       const demoEmail = role === 'admin' ? 'admin@campusconnect.com' : 'rahul.kumar@vignan.org';
-      const demoPass = role === 'admin' ? 'Admin@Campus2026!' : 'demo1234';
+      const demoPass =
+        role === 'admin'
+          ? import.meta.env.VITE_DEMO_ADMIN_PASSWORD || 'demo1234'
+          : 'demo1234';
       const session = await signIn(demoEmail, demoPass);
       toast.success(`Logged in as ${role === 'admin' ? 'Platform Administrator' : 'Rahul Kumar (Student)'}!`);
 

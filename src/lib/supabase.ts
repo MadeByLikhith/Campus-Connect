@@ -3,9 +3,9 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
-// Temporarily disable Supabase while the remote project is offline/paused.
-// Change TEMP_DISABLE_SUPABASE to false (and restart `npm run dev`) to re-enable Supabase.
-export const TEMP_DISABLE_SUPABASE = true;
+// Set VITE_DISABLE_SUPABASE=true in your local .env to run in offline demo mode
+// without connecting to Supabase. Leave unset or false for live Supabase mode.
+export const TEMP_DISABLE_SUPABASE = import.meta.env.VITE_DISABLE_SUPABASE === 'true';
 
 export const isSupabaseConfigured =
   !TEMP_DISABLE_SUPABASE &&
